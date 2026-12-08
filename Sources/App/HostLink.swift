@@ -33,11 +33,14 @@ final class HostLink {
     static let agentInBundle = Bundle.main.url(forResource: "vitals-agent", withExtension: nil)!
     static let localAgent = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/Vitals/bin/vitals-agent")
-    private static let controlDir: String = {
+    /// Where the shared SSH connection's socket lives. Made again on every use: a cache cleaner can
+    /// delete the folder while the app runs, and then every new ssh fails ("cannot bind to path")
+    /// while the stream already open carries on, so the history silently stops updating.
+    private static var controlDir: String {
         let p = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/Vitals").path
         try? FileManager.default.createDirectory(atPath: p, withIntermediateDirectories: true)
         return p
-    }()
+    }
 
     init(key: String, sshHost: String?) { self.key = key; self.sshHost = sshHost }
     static func remote(_ host: String) -> HostLink { HostLink(key: Prefs.key(host), sshHost: host) }
@@ -236,12 +239,16 @@ final class HostLink {
     func fetchHistory() {
         guard !fetchingHistory, state == .live else { return }
         fetchingHistory = true
+        let isLocal = isLocal
         let (path, args): (String, [String]) = isLocal
             ? (Self.localAgent.path, ["history", "24"])
             : ("/usr/bin/ssh", sshOptions + [sshHost!, "~/.vitals/vitals-agent history 24"])
         DispatchQueue.global(qos: .utility).async { [weak self] in
             var data = Data()
-            _ = self?.run(path, args, output: &data)
+            // 255 is ssh's own failure; once more without the shared connection, in case that is what broke.
+            if self?.run(path, args, output: &data) == 255, !isLocal {
+                _ = self?.run(path, ["-o", "ControlPath=none"] + args, output: &data)
+            }
             let h = try? JSONDecoder().decode(History.self, from: data)
             DispatchQueue.main.async {
                 self?.fetchingHistory = false
