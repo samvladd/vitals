@@ -238,6 +238,23 @@ input[type=search]:focus { outline: 2px solid var(--chart3); }
 .cores.tall { height: 84px; gap: 3px; margin-top: 12px; }
 .fine { color: var(--faint); font-size: 13px; margin-top: 10px; }
 
+/* Between a phone and a laptop: an iPhone Duo's inner screen held upright (669 pt), a small iPad,
+   a narrow window. Two columns would be cramped here, so it stays one column but takes the width:
+   the readings three across, the power legend in one row, a taller chart. Sideways (951 pt) the
+   two-column layout below takes over. */
+@media (min-width: 640px) and (max-width: 899px) {
+  body { max-width: 760px; padding-left: max(24px, env(safe-area-inset-left)); padding-right: max(24px, env(safe-area-inset-right)); }
+  :root { --gap: 14px; }
+  .card { padding: 18px 20px; }
+  #chart { height: 200px; }
+  .legend { grid-template-columns: repeat(4, 1fr); gap: 6px 18px; }
+  .card.grid { padding: 0; grid-template-columns: repeat(3, 1fr); }
+  .cell { padding: 16px; }
+  .cell:nth-child(odd) { border-right: 0; }
+  .cell:not(:nth-child(3n)) { border-right: 1px solid var(--line); }
+  .cell:nth-last-child(-n+3) { border-bottom: 0; }
+  .tl { height: 150px; }
+}
 @media (min-width: 900px) {
   dialog.sheet { width: 760px; height: auto; max-height: 88vh; margin: auto; border-radius: 18px; border: 1px solid var(--line); }
   .sheet-head { padding-top: 14px; }
